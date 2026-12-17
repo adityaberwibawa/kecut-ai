@@ -37,18 +37,20 @@
 
 ## 3. Struktur File Proyek
 
-| Nama File | Fungsi | 
-| ----- | ----- | 
-| `kecutai_esp32_closed_loop.ino` | Firmware ESP32 untuk membaca sensor, kirim JSON via MQTT, dan kontrol relay *non-blocking*. | 
-| `dataset_kecutai.csv` | Data mentah hasil perekaman sensor fisik. | 
-| `2b_augment_dataset.py` | Skrip pembersihan data (`dataset_kecutai_clean.csv`) dan augmentasi sintetis (`dataset_kecutai_augmented.csv`). | 
-| `dataset_kecutai_augmented.csv` | Dataset gabungan final (`1.608` baris) siap latih. | 
-| `3_train_model_kecutai.py` | Skrip pelatihan model **Random Forest Classifier** dan ekspor `model_rf_kecutai.pkl`. | 
-| `model_rf_kecutai.pkl` | File model hasil pelatihan (dihasilkan oleh `3_train_model_kecutai.py`). | 
-| `4_inferensi_mqtt_kecutai.py` | Engine inferensi *real-time* MQTT ↔ ESP32 beserta pengaman relay & pencatatan log. | 
-| `5_banding_ifelse_vs_rf.py` | Skrip evaluasi perbandingan *baseline* `if-else` vs *Random Forest*. | 
-| `dashboard.py` | Antarmuka monitoring *real-time* berbasis Streamlit. | 
-| `log_demo_kecutai.csv` | Log otomatis hasil inferensi & perintah pompa (dibuat saat tahap 4 berjalan). | 
+| Nama File | Fungsi |
+| ----- | ----- |
+| `1_rekam_sensor_kecutai.ino` | Firmware perekaman: publish pembacaan sensor ke MQTT tiap detik. |
+| `2_logger_mysql.py` | Penerima MQTT yang menyimpan pembacaan sensor ke MySQL dan `dataset_kecutai.csv`. |
+| `dataset_kecutai.csv` | Data mentah hasil perekaman sensor fisik (`806` baris). |
+| `2b_augment_dataset.ipynb` | Notebook pembersihan data (`dataset_kecutai_clean.csv`, `791` baris) dan augmentasi sintetis (`dataset_kecutai_augmented.csv`). |
+| `dataset_kecutai_clean.csv` | Dataset bersih hasil pembersihan. |
+| `dataset_kecutai_augmented.csv` | Dataset gabungan final (`1.608` baris) siap latih. |
+| `3_train_model_kecutai.ipynb` | Notebook pelatihan model **Random Forest Classifier** dan ekspor `model_rf_kecutai.pkl`. |
+| `model_rf_kecutai.pkl` | File model hasil pelatihan (dihasilkan oleh `3_train_model_kecutai.ipynb`). |
+| `4_inferensi_mqtt_kecutai.py` | Engine inferensi *real-time* MQTT ↔ ESP32 beserta pengaman relay & pencatatan log. |
+| `5_kecutai_esp32_closed_loop.ino` | Firmware ESP32 untuk membaca sensor, kirim JSON via MQTT, dan kontrol relay *non-blocking*. |
+| `dashboard.py` | Antarmuka monitoring *real-time* berbasis Streamlit. |
+| `log_demo_kecutai.csv` | Log otomatis hasil inferensi & perintah pompa (dibuat saat `4_inferensi_mqtt_kecutai.py` berjalan). |
 
 ## 4. Perangkat Keras & Pinout (ESP32 DevKit V1)
 
@@ -70,7 +72,7 @@
 Pastikan Python 3.9+ sudah terpasang, lalu instal seluruh dependensi:
 
 ```
-pip install pandas numpy scikit-learn joblib paho-mqtt streamlit
+pip install pandas numpy scikit-learn joblib paho-mqtt pymysql streamlit jupyter
 
 ```
 
@@ -91,7 +93,7 @@ Install library berikut melalui **Library Manager**:
 Jika ingin mereproduksi pembersihan data dan augmentasi dari awal:
 
 ```
-python 2b_augment_dataset.py
+jupyter notebook 2b_augment_dataset.ipynb
 
 ```
 
@@ -102,24 +104,15 @@ Output: `dataset_kecutai_clean.csv` (`791` baris) dan `dataset_kecutai_augmented
 Jalankan pelatihan model langsung di lingkungan Python lokal agar versi `scikit-learn` dan `joblib` sesuai:
 
 ```
-python 3_train_model_kecutai.py
+jupyter notebook 3_train_model_kecutai.ipynb
 
 ```
 
 Output: `model_rf_kecutai.pkl` beserta ringkasan metrik uji dan *5-Fold Cross-Validation*.
 
-### Langkah 3: Evaluasi Perbandingan *If-Else* vs Random Forest
+### Langkah 3: *Upload* Firmware ke ESP32
 
-Untuk melihat bukti keunggulan AI dibandingkan logika ambang statis:
-
-```
-python 5_banding_ifelse_vs_rf.py
-
-```
-
-### Langkah 4: *Upload* Firmware ke ESP32
-
-1. Buka `kecutai_esp32_closed_loop.ino` di Arduino IDE.
+1. Buka `5_kecutai_esp32_closed_loop.ino` di Arduino IDE.
 
 2. Sesuaikan `WIFI_SSID` dan `WIFI_PASSWORD`.
 
@@ -134,7 +127,7 @@ python 5_banding_ifelse_vs_rf.py
 4. *Upload* ke ESP32 dan buka **Serial Monitor (`115200` baud)** untuk memastikan koneksi WiFi & MQTT `OK`.
    *(Jika saat boot LED relay langsung menyala terus tanpa perintah, tukar nilai `RELAY_ON` dan `RELAY_OFF`).*
 
-### Langkah 5: Jalankan Sistem Inferensi *Closed-Loop*
+### Langkah 4: Jalankan Sistem Inferensi *Closed-Loop*
 
 Di **Terminal 1**, jalankan:
 
@@ -145,7 +138,7 @@ python 4_inferensi_mqtt_kecutai.py
 
 Setiap paket sensor dari ESP32 akan diprediksi, ditampilkan ke terminal, dan dicatat ke `log_demo_kecutai.csv`.
 
-### Langkah 6: Buka Dashboard Monitoring
+### Langkah 5: Buka Dashboard Monitoring
 
 Di **Terminal 2**, jalankan:
 
@@ -173,7 +166,7 @@ Browser akan terbuka otomatis dan menampilkan metrik sensor, prediksi kelas, sta
 
   * **`840` baris** data augmentasi sintetis berbasis aturan fisik (`sumber_data = augmentasi_sintetis`, `session_id = 99`).
 
-* Augmentasi dilakukan secara transparan menggunakan `2b_augment_dataset.py` (`numpy.random.default_rng(42)`) dengan tetap mempertahankan korelasi negatif suhu–RH dari sensor DHT22 asli dan karakter biner LDR asli, untuk menutup celah rentang kelembapan yang belum terekam akibat kendala cuaca hujan.
+* Augmentasi dilakukan secara transparan menggunakan `2b_augment_dataset.ipynb` (`numpy.random.default_rng(42)`) dengan tetap mempertahankan korelasi negatif suhu–RH dari sensor DHT22 asli dan karakter biner LDR asli, untuk menutup celah rentang kelembapan yang belum terekam akibat kendala cuaca hujan.
 
 * Karena sebagian data merupakan augmentasi berbasis aturan dan pembacaan sensor 1 Hz mengandung pengulangan, **akurasi `~100%` pada data uji gabungan bukan klaim akurasi lapangan murni**. Evaluasi performa nyata dilakukan melalui uji *closed-loop* secara langsung.
 
