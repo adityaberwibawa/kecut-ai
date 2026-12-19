@@ -174,8 +174,8 @@ Browser akan terbuka otomatis dan menampilkan metrik sensor, prediksi kelas, sta
 
 Program Studi Informatika, Universitas Muhammadiyah Malang:
 
-* **Muhammad Aditya Wibawa** (NIM: 202410370110407)
+* **Muhammad Aditya Wibawa** (202410370110407)
 
-* **Nazril**
+* **Muhammad Nazril Irham**	(202410370110395)
+* **Anggi Jogo**	(202410370110389)
 
-* **Anggy**
