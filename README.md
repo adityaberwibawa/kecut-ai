@@ -177,5 +177,5 @@ Program Studi Informatika, Universitas Muhammadiyah Malang:
 * **Muhammad Aditya Wibawa** (202410370110407)
 
 * **Muhammad Nazril Irham**	(202410370110395)
-* **Anggi Jogo**	(202410370110389)
+* **Anggi Jogo Kurniawan**	(202410370110389)
 
